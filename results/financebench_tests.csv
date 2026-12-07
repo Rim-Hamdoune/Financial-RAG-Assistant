@@ -1,0 +1,7 @@
+﻿test,financebench_id,question_type,question,expected_answer,doc_id,expected_pages,expected_passage_ids,best_passage_id,evidence_overlap,top3_result,result
+1,financebench_id_03029,metrics-generated,What is the FY2018 capital expenditure amount (in USD millions) for 3M? Give a response to the question by relying on the details shown in the cash flow statement.,$1577.00,3M_2018_10K,59,FB_000167;FB_000168,FB_000167,0.72,,
+2,financebench_id_00499,domain-relevant,Is 3M a capital-intensive business based on FY2022 data?,"No, the company is managing its CAPEX and Fixed Assets pretty efficiently, which is evident from below key metrics:
+CAPEX/Revenue Ratio: 5.1%
+Fixed assets/Total Assets: 20%
+Return on Assets= 12.4%",3M_2022_10K,"47,49,51",FB_000607;FB_000609;FB_000610;FB_000613;FB_000614,FB_000613,0.61,,
+3,financebench_id_01858,novel-generated,Does 3M maintain a stable trend of dividend distribution?,"Yes, not only they distribute the dividends on a routine basis, 3M has also been increasing the per share dividend for consecutive 65 years",3M_2023Q2_10Q,61,FB_001397;FB_001398;FB_001399,FB_001397,1.0,,
