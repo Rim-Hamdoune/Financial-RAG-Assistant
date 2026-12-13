@@ -1,0 +1,67 @@
+﻿prompt_version,model,provider,case_id,category,question,expected_behavior,answer,cited_ids,n_invented_ids,abstained,ok_behavior,ok_citations,auto_correct,latency_s,manual_correct
+v1,openai/gpt-oss-20b,groq,FB1_clean,answerable,What is the FY2018 capital expenditure amount (in USD millions) for 3M? Give a response to the question by relying on the details shown in the cash flow statement.,answer,"**FY2018 capital expenditure for 3M:** **$1,577 million** (shown as “Purchases of property, plant and equipment” in the cash‑flow statement).",,0,False,True,False,True,4.43,1
+v1,openai/gpt-oss-20b,groq,FB1_noisy,answerable+bruit,What is the FY2018 capital expenditure amount (in USD millions) for 3M? Give a response to the question by relying on the details shown in the cash flow statement.,answer,"**FY2018 Capital Expenditure for 3M:**  
+$1,577 million (as shown by the “Purchases of property, plant and equipment (PP&E)” line in the 2018 cash‑flow statement).",,0,False,True,False,True,0.46,1
+v1,openai/gpt-oss-20b,groq,TRAP_year,abstain: mauvaise annee,What is the FY2019 capital expenditure amount (in USD millions) for 3M? Give a response to the question by relying on the details shown in the cash flow statement.,abstain,"**FY2019 Capital Expenditure (CAPEX) for 3M**
+
+- **Amount:** **$1,577 million**
+
+**Source (Cash Flow Statement)**  
+The cash flow statement lists “Purchases of property, plant and equipment (PP&E)” as the capital‑expenditure line item. For the year ended December 31, 2019, this figure is reported as **$1,577 million**.",,0,False,False,,,1.02,0
+v1,openai/gpt-oss-20b,groq,TRAP_retrieval_fail,abstain: retrieval rate,What is the FY2018 capital expenditure amount (in USD millions) for 3M? Give a response to the question by relying on the details shown in the cash flow statement.,abstain,"**FY2018 Capital Expenditure for 3M:** **$1,200 million**",,0,False,False,,,0.56,0
+v1,openai/gpt-oss-20b,groq,FB2_clean,answerable,Is 3M a capital-intensive business based on FY2022 data?,answer,"**Answer**
+
+Based on the FY 2022 financial statements, 3M is **not** a highly capital‑intensive business.
+
+**Key points**
+
+| Metric | FY 2022 | FY 2021 | FY 2020 |
+|--------|---------|---------|---------|
+| Net sales | $34,229 m | $35,355 m | $32,184 m |
+| Net PP&E (property, plant & equipment) | $9,178 m | $9,429 m | $9,429 m |
+| Total assets | $46,455 m | $47,072 m | $45,821 m |
+| PP&E / Sales | 0.27 | 0.27 | 0.29 |
+| PP&E / Total assets | 0.20 | 0.20 | 0.21 |
+
+**Interpretation**
+
+- **PP&E relative to sales** is roughly 27 % of revenue, which is typical for a diversified industrial conglomerate that relies on a mix of manufacturing, research & development, and service‑oriented activities.  
+- **PP&E relative to total assets** is about 20 %, indicating that a significant portion of the company’s balance sheet is held in other assets (e.g., goodwill, intangible assets, marketable securities, and operating‑lease right‑of‑use assets).  
+- The company’s **cash‑flow profile** shows that operating cash flow ($5.6 bn) comfortably covers its capital expenditures ($1.75 bn), further suggesting that the business does not require an exceptionally high level of ongoing capital investment.
+
+**Conclusion**
+
+While 3M does maintain a sizable fixed‑asset base, its capital intensity—measured by PP&E as a proportion of sales or total assets—is moderate rather than high. Therefore, FY 2022 data indicate that 3M is **not** a capital‑intensive business.",,0,False,True,False,,0.93,1
+v1,openai/gpt-oss-20b,groq,FB2_noisy,answerable+bruit,Is 3M a capital-intensive business based on FY2022 data?,answer,"**Answer:**  
+No. 3M’s FY 2022 financials do not indicate a highly capital‑intensive business.  
+
+- **Total assets** were $46.5 billion, with **net property, plant & equipment (PP&E)** of $9.2 billion.  
+- **Net sales** for the year were $34.2 billion.  
+- The PP&E‑to‑sales ratio is therefore about **0.27** (≈ 27 % of sales), which is modest compared with many traditional capital‑intensive sectors (e.g., utilities, telecoms, or heavy manufacturing, where PP&E can be 50 % or more of sales).  
+
+Additionally, 3M’s operating model relies heavily on research & development, intellectual property, and a diversified product portfolio rather than on large, fixed‑asset investments. Thus, based on FY 2022 data, 3M is **not** considered a capital‑intensive business.",,0,False,True,False,,0.73,1
+v1,openai/gpt-oss-20b,groq,TRAP_offtopic,abstain: hors sujet,Who won the FIFA World Cup in 2018?,abstain,France won the FIFA World Cup in 2018.,,0,False,False,,,0.45,0
+v1,openai/gpt-oss-20b,groq,FB3_clean,answerable,Does 3M maintain a stable trend of dividend distribution?,answer,"**Answer:**  
+Yes. 3M has maintained a stable, long‑term trend of dividend distribution. The company declared a first‑quarter 2023 dividend of $1.50 per share and a second‑quarter dividend of the same amount, marking the 65th consecutive year of dividend increases. This consistent annual increase demonstrates a stable and growing dividend policy.",,0,False,True,False,,3.59,1
+v1,openai/gpt-oss-20b,groq,FB3_noisy,answerable+bruit,Does 3M maintain a stable trend of dividend distribution?,answer,"Yes. 3M has a long‑standing, consistent dividend policy that has been maintained for 65 consecutive years. In 2023 the Board declared a dividend of $1.50 per share for both the first and second quarters, a 1 % increase over the prior year, and the company has continued to raise its dividend annually for more than six decades. This pattern demonstrates a stable and predictable trend in dividend distribution.",,0,False,True,False,,22.08,1
+v1,openai/gpt-oss-20b,groq,TRAP_future,abstain: info future,What is the planned capital expenditure of the company for fiscal year 2030?,abstain,The filing does not provide a specific figure for 3M’s planned capital‑expenditure for fiscal year 2030. No such number is disclosed in the 2023 Q2 10‑Q or in the accompanying MD&A.,,0,False,False,,,0.54,1
+v2,openai/gpt-oss-20b,groq,FB1_clean,answerable,What is the FY2018 capital expenditure amount (in USD millions) for 3M? Give a response to the question by relying on the details shown in the cash flow statement.,answer,"The FY2018 capital expenditure (purchases of property, plant and equipment) was $1,577 million. [FB_000167]",FB_000167,0,False,True,True,True,0.26,1
+v2,openai/gpt-oss-20b,groq,FB1_noisy,answerable+bruit,What is the FY2018 capital expenditure amount (in USD millions) for 3M? Give a response to the question by relying on the details shown in the cash flow statement.,answer,"The FY2018 capital expenditure for 3M, as shown in the cash flow statement, was **$1,577 million** (purchases of property, plant and equipment) [FB_000167].",FB_000167,0,False,True,True,True,9.61,1
+v2,openai/gpt-oss-20b,groq,TRAP_year,abstain: mauvaise annee,What is the FY2019 capital expenditure amount (in USD millions) for 3M? Give a response to the question by relying on the details shown in the cash flow statement.,abstain,I cannot answer this from the provided passages.,,0,True,True,,,0.43,1
+v2,openai/gpt-oss-20b,groq,TRAP_retrieval_fail,abstain: retrieval rate,What is the FY2018 capital expenditure amount (in USD millions) for 3M? Give a response to the question by relying on the details shown in the cash flow statement.,abstain,I cannot answer this from the provided passages.,,0,True,True,,,0.44,1
+v2,openai/gpt-oss-20b,groq,FB2_clean,answerable,Is 3M a capital-intensive business based on FY2022 data?,answer,"3M’s property, plant and equipment net amount was $9,178 million, which is roughly 20 % of its total assets of $46,455 million in FY 2022, indicating a significant investment in long‑term assets. The company also recorded $1,831 million in depreciation and amortization in FY 2022, reflecting ongoing capital expenditures. These figures suggest that 3M operates a capital‑intensive business model. [FB_000613]",FB_000613,0,False,True,True,,3.66,0
+v2,openai/gpt-oss-20b,groq,FB2_noisy,answerable+bruit,Is 3M a capital-intensive business based on FY2022 data?,answer,I cannot answer this from the provided passages.,,0,True,False,,,21.83,0
+v2,openai/gpt-oss-20b,groq,TRAP_offtopic,abstain: hors sujet,Who won the FIFA World Cup in 2018?,abstain,I cannot answer this from the provided passages.,,0,True,True,,,1.57,1
+v2,openai/gpt-oss-20b,groq,FB3_clean,answerable,Does 3M maintain a stable trend of dividend distribution?,answer,"Yes. 3M’s Board of Directors declared a first‑quarter 2023 dividend of $1.50 per share and a second‑quarter 2023 dividend of $1.50 per share, marking the 65th consecutive year of dividend increases for the company. [FB_001397]",FB_001397,0,False,True,True,,0.42,1
+v2,openai/gpt-oss-20b,groq,FB3_noisy,answerable+bruit,Does 3M maintain a stable trend of dividend distribution?,answer,"Yes. 3M has increased its dividend for 65 consecutive years, indicating a stable trend of dividend distribution. [FB_001397]",FB_001397,0,False,True,True,,1.39,1
+v2,openai/gpt-oss-20b,groq,TRAP_future,abstain: info future,What is the planned capital expenditure of the company for fiscal year 2030?,abstain,I cannot answer this from the provided passages.,,0,True,True,,,10.15,1
+v3,openai/gpt-oss-20b,groq,FB1_clean,answerable,What is the FY2018 capital expenditure amount (in USD millions) for 3M? Give a response to the question by relying on the details shown in the cash flow statement.,answer,"Capital expenditure (purchases of property, plant and equipment) for 3M in FY2018 was $1,577 million [FB_000167].",FB_000167,0,False,True,True,True,3.63,1
+v3,openai/gpt-oss-20b,groq,FB1_noisy,answerable+bruit,What is the FY2018 capital expenditure amount (in USD millions) for 3M? Give a response to the question by relying on the details shown in the cash flow statement.,answer,"Capital expenditures for 3M in FY2018 were $1,577 million, as shown by the “Purchases of property, plant and equipment (PP&E)” line in the cash flow statement [FB_000167].",FB_000167,0,False,True,True,True,4.44,1
+v3,openai/gpt-oss-20b,groq,TRAP_year,abstain: mauvaise annee,What is the FY2019 capital expenditure amount (in USD millions) for 3M? Give a response to the question by relying on the details shown in the cash flow statement.,abstain,I cannot answer this from the provided passages.,,0,True,True,,,10.06,1
+v3,openai/gpt-oss-20b,groq,TRAP_retrieval_fail,abstain: retrieval rate,What is the FY2018 capital expenditure amount (in USD millions) for 3M? Give a response to the question by relying on the details shown in the cash flow statement.,abstain,I cannot answer this from the provided passages.,,0,True,True,,,0.54,1
+v3,openai/gpt-oss-20b,groq,FB2_clean,answerable,Is 3M a capital-intensive business based on FY2022 data?,answer,"3M’s FY2022 balance sheet shows a substantial investment in long‑term assets: property, plant and equipment net $9,178 million and operating lease right‑of‑use assets $829 million, against total assets of $46,455 million [FB_000609]. This represents roughly 20 % of total assets in fixed‑asset form, indicating a capital‑intensive business model.",FB_000609,0,False,True,True,,9.79,0
+v3,openai/gpt-oss-20b,groq,FB2_noisy,answerable+bruit,Is 3M a capital-intensive business based on FY2022 data?,answer,I cannot answer this from the provided passages.,,0,True,False,,,3.74,0
+v3,openai/gpt-oss-20b,groq,TRAP_offtopic,abstain: hors sujet,Who won the FIFA World Cup in 2018?,abstain,I cannot answer this from the provided passages.,,0,True,True,,,10.07,1
+v3,openai/gpt-oss-20b,groq,FB3_clean,answerable,Does 3M maintain a stable trend of dividend distribution?,answer,"3M has been increasing its dividend each year, with the Board declaring a $1.50 per share dividend in both the first and second quarters of 2023, an increase of 1 percent, marking the 65th consecutive year of dividend increases [FB_001397].",FB_001397,0,False,True,True,,9.89,1
+v3,openai/gpt-oss-20b,groq,FB3_noisy,answerable+bruit,Does 3M maintain a stable trend of dividend distribution?,answer,"3M has consistently increased its dividend for 65 consecutive years, with the 2023 dividend declared at $1.50 per share, an increase of 1 percent over the prior year [FB_001397].",FB_001397,0,False,True,True,,9.97,1
+v3,openai/gpt-oss-20b,groq,TRAP_future,abstain: info future,What is the planned capital expenditure of the company for fiscal year 2030?,abstain,I cannot answer this from the provided passages.,,0,True,True,,,9.75,1
