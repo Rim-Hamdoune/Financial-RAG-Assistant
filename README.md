@@ -65,3 +65,33 @@ python search.py -q "..." --corpus financebench
   Pas besoin d'index approximatif à cette échelle ; sauvegarde et rechargement en une ligne.
 - **Lien vecteur ↔ texte** : la ligne *i* de `passages.parquet` correspond au vecteur *i* de l'index.
   Le script 3 vérifie cet alignement après rechargement.
+
+## Semaine 2 : chaîne RAG (question → passages → réponse avec sources)
+
+### Lancement
+
+| Étape | Commande | Ce que ça fait |
+|---|---|---|
+| 1. Index commun | `python 03_build_index.py` | Indexe FinQA + FinanceBench (~33 700 passages, environ 2 h 30 sur CPU la première fois). Reprend où il s'est arrêté en cas d'interruption. |
+| 2. Choisir k | `python 05_choose_k.py` | Taux de bon passage transmis et longueur du contexte pour k = 1, 3, 5, 8, 10 → `results/choix_k_finqa.csv` |
+| 3. Récupération seule | `python retrieval.py "ta question" -k 5` | Les k passages avec leur référence (document, page, section) |
+| 4. Chaîne complète | `python rag.py` | Mode interactif : question → réponse, sources citées, passages consultables |
+| | `python rag.py -q "ta question" --corpus financebench` | Une seule question, limitée à un corpus |
+
+Chaque question posée à `rag.py` est enregistrée dans `results/rag_runs.jsonl` (passages, réponse, citations),
+pour remplir le tableau des tests.
+
+### Lien entre les deux parties
+
+| Fonction | Fichier | Responsable | Entrée → sortie |
+|---|---|---|---|
+| `retrieve(question, k, corpus=None)` | `retrieval.py` | B | question → liste de passages (`rank`, `passage_id`, `text`, `doc_id`, `corpus`, `page`, `section`, `position`, `source`, `reference`, `score`) |
+| `generate(question, passages)` | `src/generation/generate.py` | A | question + passages → `{"answer": ..., "cited_ids": [...], "abstained": bool, "meta": {...}}` |
+
+- `page` est la page imprimée du rapport (FinanceBench) ; elle est reprise dans l'en-tête du passage envoyé au LLM.
+- Le LLM cite les passages par leur `passage_id` entre crochets (ex. `[FB_000123]`). `cited_ids` contient tous les
+  identifiants cités, même inventés : `citations.py` vérifie qu'ils font partie des passages transmis et signale les autres.
+- `abstained` vaut `True` quand le modèle répond « I cannot answer this from the provided passages. » ;
+  l'absence de citation est alors normale.
+- Tant que `src/generation/generate.py` n'est pas présent, `rag.py` utilise une réponse factice, clairement signalée.
+  Si le module est présent mais qu'une de ses bibliothèques manque, `rag.py` affiche l'erreur au lieu de la cacher.

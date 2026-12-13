@@ -8,6 +8,15 @@ DATA = ROOT / "data"
 FINQA_DIR = DATA / "finqa_retrieval"
 PROCESSED = ROOT / "processed"
 INDEX_DIR = ROOT / "index"
+RESULTS = ROOT / "results"
+
+# Passages des deux corpus (FinanceBench : produit par la personne A, voir src/config.py)
+FINQA_PASSAGES = PROCESSED / "finqa_passages.parquet"
+FB_PASSAGES = DATA / "processed" / "financebench_passages.parquet"
+PASSAGE_FILES = [FINQA_PASSAGES, FB_PASSAGES]
+
+# Nombre de passages transmis au LLM (choix justifié par 05_choose_k.py)
+DEFAULT_K = 5
 
 # Format commun des passages, à partager avec la personne A (FinanceBench).
 # Toute autre colonne est autorisée en plus (ex. orig_id).
@@ -59,3 +68,21 @@ def validate_passages(df: pd.DataFrame) -> None:
     empty = (df["text"].fillna("").str.strip() == "").sum()
     if empty:
         raise ValueError(f"{empty} passages vides")
+
+
+def _present(v) -> bool:
+    return v is not None and not (isinstance(v, float) and v != v) and str(v).strip() not in ("", "nan", "None")
+
+
+def format_reference(p: dict) -> str:
+    """Référence lisible d'un passage, pour l'affichage des sources.
+    FinanceBench : document, page imprimée et section ; FinQA : extrait et fenêtre."""
+    if p.get("corpus") == "financebench":
+        ref = f"{p['doc_id']}, p. {int(float(p['page_label']))}" if _present(p.get("page_label")) else str(p["doc_id"])
+        if _present(p.get("section")):
+            ref += f" – {p['section']}"
+        return ref
+    ref = f"FinQA {p['doc_id']}"
+    if _present(p.get("position")) and p["position"] != "passage entier":
+        ref += f", {p['position']}"
+    return ref
