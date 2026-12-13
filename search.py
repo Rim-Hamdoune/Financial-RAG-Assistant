@@ -12,10 +12,11 @@ import textwrap
 from pathlib import Path
 
 import faiss
+import numpy as np
 import pandas as pd
 from sentence_transformers import SentenceTransformer
 
-from common import INDEX_DIR
+from common import INDEX_DIR, format_reference
 
 
 class Retriever:
@@ -32,14 +33,20 @@ class Retriever:
                                  normalize_embeddings=True, convert_to_numpy=True).astype("float32")
 
     def search_many(self, questions, k=3, corpus=None):
-        fetch = k if corpus is None else min(self.index.ntotal, k * 20)
-        scores, ids = self.index.search(self.encode(questions), fetch)
+        q = self.encode(questions)
+        if corpus is None:
+            scores, ids = self.index.search(q, k)
+        else:
+            # Filtre FAISS : on ne cherche que parmi les passages du corpus demandé,
+            # ce qui garantit k résultats même si l'autre corpus est beaucoup plus gros.
+            allowed = np.flatnonzero((self.passages["corpus"] == corpus).to_numpy()).astype("int64")
+            params = faiss.SearchParameters(sel=faiss.IDSelectorBatch(allowed))
+            scores, ids = self.index.search(q, min(k, len(allowed)), params=params)
         results = []
         for s_row, i_row in zip(scores, ids):
-            hits = self.passages.iloc[i_row].assign(score=s_row)
-            if corpus is not None:
-                hits = hits[hits["corpus"] == corpus]
-            results.append(hits.head(k).reset_index(drop=True))
+            keep = i_row >= 0
+            hits = self.passages.iloc[i_row[keep]].assign(score=s_row[keep])
+            results.append(hits.reset_index(drop=True))
         return results
 
     def search(self, question, k=3, corpus=None):
@@ -50,7 +57,7 @@ def show(question, hits):
     print(f"\n{'=' * 90}\nQ : {question}")
     for rank, h in enumerate(hits.itertuples(), 1):
         print(f"\n  #{rank}  score={h.score:.3f}  [{h.corpus}] {h.passage_id}")
-        print(f"      source : {h.source} | doc : {h.doc_id} | {h.position}")
+        print(f"      source : {h.source} | {format_reference(h._asdict())}")
         print(textwrap.indent(textwrap.fill(h.text[:400] + ("…" if len(h.text) > 400 else ""), 86), "      "))
 
 
