@@ -1,0 +1,11 @@
+﻿recherche;k;bon_passage_transmis_%;mots_de_contexte_moyens;passages_financebench_moyens
+FinQA seul;1;40.2;262;0.0
+FinQA seul;3;56.2;791;0.0
+FinQA seul;5;63.8;1322;0.0
+FinQA seul;8;69.9;2115;0.0
+FinQA seul;10;72.3;2646;0.0
+index commun;1;27.3;223;0.56
+index commun;3;37.5;667;1.96
+index commun;5;41.7;1111;3.52
+index commun;8;46.2;1780;5.97
+index commun;10;49.0;2226;7.62
