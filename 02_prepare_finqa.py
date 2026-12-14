@@ -18,27 +18,9 @@ MAX_WORDS = 300   # ~ 400-450 tokens, sous la limite de 512 des modèles bge/e5
 OVERLAP = 50
 
 
-# FinQA contient des caractères Unicode mal convertis en leur code hexadécimal :
-# 2019 = apostrophe ’, 201c / 201d = guillemets “ ”, 2022 = puce •.
-# On ne remplace que dans des contextes sans ambiguïté, pour ne pas toucher aux années.
-UNICODE_FIXES = [
-    (re.compile(r"(\w) ?2019(s|t|ll|re|ve|d|m)\b"), r"\1'\2"),   # management 2019s -> management's
-    (re.compile(r"201c(?=\w)"), '"'),                               # 201cetex -> "etex
-    (re.compile(r"(?<=\w) ?201d"), '"'),                            # etex 201d -> etex"
-    (re.compile(r"(^|\n)2022 (?=[a-z$(])"), r"\1- "),               # puce en début de ligne
-]
-
-
-def clean(text: str) -> str:
-    for pattern, repl in UNICODE_FIXES:
-        text = pattern.sub(repl, text)
-    return text
-
-
-def windows(words, size=MAX_WORDS, overlap=OVERLAP):
-    step = size - overlap
-    for start in range(0, max(len(words) - overlap, 1), step):
-        yield words[start:start + size]
+# Le nettoyage (clean) et le découpage en fenêtres (windows) sont définis dans chunkers.py,
+# qui contient aussi les autres stratégies de découpage comparées par 06_compare.py.
+from chunkers import clean, windows  # noqa: E402
 
 
 corpus = pd.read_parquet(FINQA_DIR / "corpus.parquet")
@@ -59,7 +41,7 @@ for r in corpus.to_dict("records"):
     base_pos = f"page {page.group(1)}, " if page else ""
 
     words = text.split()
-    chunks = [text] if len(words) <= MAX_WORDS else [" ".join(w) for w in windows(words)]
+    chunks = [text] if len(words) <= MAX_WORDS else [" ".join(w) for w in windows(words, MAX_WORDS, OVERLAP)]
     for k, chunk in enumerate(chunks):
         multi = len(chunks) > 1
         rows.append({

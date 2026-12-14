@@ -1,0 +1,7 @@
+﻿modele;decoupage;methode;questions;passages;mots_par_passage;passages_tronques_%;recall@1_%;recall@3_%;recall@5_%;recall@10_%;mrr@10;mots_contexte_k5;temps_calcul_s
+bge-base;recursif_300;semantique;1138;1134;240;3.6;43.9;60.6;67.8;76.3;0.54;1262;772
+e5-small;recursif_300;semantique;1138;1134;240;3.6;46.2;64.1;72.4;80.1;0.571;1259;410
+minilm;recursif_300;semantique;1138;1134;240;76.3;33.6;51.8;59.8;69.7;0.445;1194;138
+bge-small;recursif_300;semantique;1138;1134;240;3.6;41.1;58.3;65.3;74.5;0.515;1245;240
+bge-small;structure_300;semantique;1138;1427;175;0.5;51.2;64.6;70.9;80.3;0.599;795;417
+bge-small;semantique;semantique;1138;1710;146;1.9;43.2;60.1;68.5;77.6;0.538;903;433

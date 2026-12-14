@@ -95,3 +95,41 @@ pour remplir le tableau des tests.
   l'absence de citation est alors normale.
 - Tant que `src/generation/generate.py` n'est pas présent, `rag.py` utilise une réponse factice, clairement signalée.
   Si le module est présent mais qu'une de ses bibliothèques manque, `rag.py` affiche l'erreur au lieu de la cacher.
+
+## Comparaison : modèles d'embeddings, découpages, méthodes de recherche
+
+`06_compare.py` compare, sur FinQA (le corpus dont on connaît les bonnes réponses), trois choses,
+une à la fois (le reste fixé sur la référence : bge-small, découpage récursif, recherche sémantique).
+
+**Découpages** (`chunkers.py`)
+
+| Découpage | Méthode |
+|---|---|
+| `recursif_300` | Récursif : séparateurs du plus fort au plus faible (saut de ligne, fin de phrase, ligne de tableau, espace) |
+| `structure_300` | Basé sur la structure : phrases entières, chaque tableau gardé entier avec sa légende |
+| `semantique` | Sémantique : coupe là où le sens change entre deux phrases voisines (embeddings) |
+| `agentique` | Agentique : le LLM choisit les coupures et donne un titre à chaque passage |
+
+**Modèles d'embeddings** : `bge-small` (actuel), `bge-base`, `e5-small`, `minilm`.
+
+**Méthodes de recherche** (`methodes_recherche.py`)
+
+| Recherche | Méthode |
+|---|---|
+| `semantique` | Dense : vecteurs + similarité cosinus (méthode actuelle) |
+| `lexicale` | BM25 : mots exacts en commun, les mots rares comptant davantage |
+| `hybride` | Sémantique + lexicale, classements fusionnés (Reciprocal Rank Fusion) |
+| `contextuelle` | Une phrase de contexte écrite par le LLM ajoutée à chaque passage, puis recherche sémantique |
+| `contextuelle_hybride` | Passages contextualisés + recherche hybride |
+
+| Commande | Ce qui est comparé | Durée sur CPU (environ) |
+|---|---|---|
+| `python 06_compare.py --experience decoupage` | 4 découpages | 25 min, + 30 à 60 min de LLM la 1re fois |
+| `python 06_compare.py --experience modeles` | 4 modèles | 30 min |
+| `python 06_compare.py --experience recherche` | 5 méthodes de recherche | 10 min, + 30 à 60 min de LLM la 1re fois |
+| `python 06_compare.py --experience grille` | 4 modèles × 4 découpages | plusieurs heures |
+| ajouter `--n 100` | test rapide sur 100 questions, sans enregistrer | quelques minutes |
+
+Résultats : `results/comparaison_embeddings_decoupage.csv` (recall@1/3/5/10, MRR@10, nombre et taille des passages,
+part des passages tronqués, taille du contexte pour k = 5, temps de calcul). Les calculs et les réponses du LLM sont
+mis en cache dans `experiments/` (non versionné) : rien n'est calculé ni demandé deux fois.
