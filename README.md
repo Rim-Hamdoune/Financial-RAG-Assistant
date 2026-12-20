@@ -55,12 +55,17 @@ python search.py -q "..." --corpus financebench
 
 ## Choix techniques
 
-- **Découpage FinQA** : on garde les passages d'origine (déjà découpés et jugés par les qrels).
-  Seuls ceux de plus de 300 mots sont redécoupés en fenêtres de 300 mots avec 50 de chevauchement,
-  sinon le modèle (limite de 512 tokens) en tronquerait la fin.
-- **Modèle** : `BAAI/bge-small-en-v1.5`, car le corpus est en anglais. Il est léger (384 dimensions)
-  et bien classé sur les benchmarks de recherche. Il utilise une instruction devant les questions,
-  gérée dans `common.py`. Variante plus précise : `BAAI/bge-base-en-v1.5` (option `--model`).
+- **Découpage FinQA** : découpage basé sur la structure (`chunk_structure` dans `chunkers.py`) : phrases entières,
+  chaque tableau gardé entier avec sa légende, 300 mots au plus (limite du modèle : 512 tokens). C'est le meilleur
+  des découpages comparés par `06_compare.py` (recall@5 de 70,9 % contre 63,8 % pour les fenêtres de 300 mots du
+  départ, avec 40 % de texte en moins envoyé au LLM).
+- **Découpage FinanceBench** : fenêtres de 250 mots (chevauchement de 40), page par page, pour que chaque passage
+  cite une page exacte. Chaque corpus a ainsi le découpage qui lui convient ; le format commun des passages le permet.
+- **Modèle** : `BAAI/bge-small-en-v1.5` pour les deux corpus. Il est en anglais comme les corpus, léger
+  (384 dimensions) et rapide sur CPU ; il utilise une instruction devant les questions, gérée dans `common.py`.
+  `06_compare.py` a comparé 4 modèles sur FinQA : `intfloat/e5-small-v2` y fait mieux (recall@5 de 72,4 % contre
+  65,3 %), mais l'adopter obligerait à recalculer les 32 620 vecteurs FinanceBench (environ 3 h 15 sur CPU) ;
+  `bge-base` n'apporte que 2,5 points pour un calcul 3 fois plus long. C'est une piste d'amélioration.
 - **Index** : FAISS `IndexFlatIP` sur vecteurs normalisés, soit une similarité cosinus en recherche exacte.
   Pas besoin d'index approximatif à cette échelle ; sauvegarde et rechargement en une ligne.
 - **Lien vecteur ↔ texte** : la ligne *i* de `passages.parquet` correspond au vecteur *i* de l'index.
@@ -119,17 +124,39 @@ une à la fois (le reste fixé sur la référence : bge-small, découpage récur
 | `semantique` | Dense : vecteurs + similarité cosinus (méthode actuelle) |
 | `lexicale` | BM25 : mots exacts en commun, les mots rares comptant davantage |
 | `hybride` | Sémantique + lexicale, classements fusionnés (Reciprocal Rank Fusion) |
-| `contextuelle` | Une phrase de contexte écrite par le LLM ajoutée à chaque passage, puis recherche sémantique |
-| `contextuelle_hybride` | Passages contextualisés + recherche hybride |
+| `contextuelle` | En-tête tiré du document (30 premiers mots de l'extrait : entreprise, section) ajouté à chaque passage, puis recherche sémantique. Sans LLM (*contextual chunk headers*) |
+| `contextuelle_hybride` | Passages avec en-tête + recherche hybride |
+| `contextuelle_llm` (option) | Version originale : une phrase de contexte écrite par le LLM pour chaque passage. Sur sous-corpus : `--methodes contextuelle_llm --extraits 80` |
 
 | Commande | Ce qui est comparé | Durée sur CPU (environ) |
 |---|---|---|
-| `python 06_compare.py --experience decoupage` | 4 découpages | 25 min, + 30 à 60 min de LLM la 1re fois |
+| `python 06_compare.py --experience decoupage` | 4 découpages (l'agentique appelle le LLM) | 25 min, + LLM |
 | `python 06_compare.py --experience modeles` | 4 modèles | 30 min |
-| `python 06_compare.py --experience recherche` | 5 méthodes de recherche | 10 min, + 30 à 60 min de LLM la 1re fois |
+| `python 06_compare.py --experience recherche` | 5 méthodes de recherche (sans LLM) | 10 min |
 | `python 06_compare.py --experience grille` | 4 modèles × 4 découpages | plusieurs heures |
 | ajouter `--n 100` | test rapide sur 100 questions, sans enregistrer | quelques minutes |
+| ajouter `--extraits 80` | sous-corpus de 80 extraits et leurs questions, pour toutes les méthodes comparées | quelques minutes, + appels au LLM |
+
+**Limite de l'API gratuite** : Groq autorise 100 requêtes par jour pour `openai/gpt-oss-20b`. Seul le découpage
+agentique appelle le LLM dans les expériences par défaut (environ une requête par extrait long) : il est donc comparé sur
+un sous-corpus (`--extraits 80`, environ 70 requêtes), en priorité sur les extraits déjà traités par le LLM. Toutes les
+méthodes comparées sont mesurées sur ce même sous-corpus ; ses résultats sont enregistrés à part (colonne `extraits`)
+et ne se comparent pas à ceux du corpus complet.
 
 Résultats : `results/comparaison_embeddings_decoupage.csv` (recall@1/3/5/10, MRR@10, nombre et taille des passages,
 part des passages tronqués, taille du contexte pour k = 5, temps de calcul). Les calculs et les réponses du LLM sont
 mis en cache dans `experiments/` (non versionné) : rien n'est calculé ni demandé deux fois.
+
+## Méthodes de recherche sur FinanceBench
+
+`07_eval_financebench.py` compare les recherches sémantique, lexicale (BM25) et hybride sur les 150 questions
+FinanceBench, avec les vecteurs déjà présents dans l'index commun (rien n'est recalculé, quelques minutes).
+Un succès « bonne page » = un des k premiers passages est sur une page de preuve du bon rapport ; « bon rapport » =
+un des k premiers passages vient du bon rapport. La recherche contextuelle n'y est pas testée (2 h 30 de calcul,
+et elle était la moins bonne sur FinQA).
+
+```bash
+python 07_eval_financebench.py
+```
+
+Résultats : `results/comparaison_financebench.csv` (résumé) et `results/financebench_recherche_detail.csv` (par question).

@@ -13,14 +13,20 @@ Pour chacune, le script :
 Les expériences (on change UNE seule chose à la fois, le reste est fixé sur la référence) :
   python 06_compare.py --experience decoupage   # 4 découpages   (bge-small, recherche sémantique)
   python 06_compare.py --experience modeles     # 4 modèles      (découpage récursif, recherche sémantique)
-  python 06_compare.py --experience recherche   # 5 recherches   (bge-small, découpage récursif)
+  python 06_compare.py --experience recherche   # 5 recherches, sans LLM (bge-small, découpage récursif)
   python 06_compare.py --experience grille      # 4 modèles x 4 découpages, recherche sémantique (plusieurs heures)
 Choisir à la main :  --modeles ...  --decoupages ...  --methodes ...
 Test rapide sur 100 questions, sans enregistrer :  ajouter  --n 100
 
-Appels au LLM (réglé dans .env), une seule fois grâce aux caches de experiments/ :
-  - découpage « agentique » : un appel par extrait long (~340 appels, 30 à 60 min la première fois) ;
-  - recherche « contextuelle » : un appel par extrait (~380 appels, 30 à 60 min la première fois).
+Sous-corpus (pour les méthodes qui appellent le LLM, limité à 100 requêtes par jour sur Groq) :
+  ajouter  --extraits 80   -> seuls 80 extraits (et leurs questions) sont utilisés, pour TOUTES les méthodes
+  comparées ; les extraits déjà traités par le LLM (en cache) sont choisis en priorité.
+  Les résultats sur sous-corpus et sur corpus complet sont enregistrés séparément (colonne « extraits »).
+
+Appels au LLM (réglé dans .env, limité à 100 requêtes par jour sur Groq), une seule fois grâce aux caches :
+  - découpage « agentique » : un appel par extrait long (~70 sur le sous-corpus --extraits 80, ~340 sur tout le corpus) ;
+  - recherche « contextuelle_llm » (en option) : un appel par extrait.
+La recherche « contextuelle » de l'expérience par défaut n'appelle pas le LLM (en-tête tiré du document).
 
 Ce script ne touche ni à l'index du projet (index/) ni aux passages (processed/).
 """
@@ -61,14 +67,15 @@ K_CONTEXTE = 5                     # k utilisé dans la chaîne RAG : on mesure 
 K_FUSION = 50                      # nb de candidats de chaque méthode avant la fusion hybride
 CACHE = ROOT / "experiments" / "cache"
 SORTIE = RESULTS / "comparaison_embeddings_decoupage.csv"
-CLE = ["modele", "decoupage", "methode"]
+CLE = ["modele", "decoupage", "methode", "extraits"]
 
 ap = argparse.ArgumentParser()
 ap.add_argument("--experience", choices=EXPERIENCES)
 ap.add_argument("--modeles", nargs="+", choices=MODELES)
 ap.add_argument("--decoupages", nargs="+", choices=DECOUPAGES)
-ap.add_argument("--methodes", nargs="+", choices=mr.METHODES)
+ap.add_argument("--methodes", nargs="+", choices=mr.METHODES + mr.METHODES_OPTION)
 ap.add_argument("--n", type=int, default=0, help="nb de questions (0 = toutes)")
+ap.add_argument("--extraits", type=int, default=0, help="sous-corpus de N extraits (0 = les 380)")
 ap.add_argument("--batch-size", type=int, default=32)
 a = ap.parse_args()
 if a.experience:
@@ -89,10 +96,26 @@ r_qid, r_cid = pick(qrels, QREL_QID, "qid"), pick(qrels, QREL_CID, "cid")
 if any(c in qrels.columns for c in QREL_SCORE):
     qrels = qrels[qrels[pick(qrels, QREL_SCORE, "score")] > 0]
 relevant = qrels.groupby(qrels[r_qid].astype(str))[r_cid].apply(lambda s: set(map(str, s)))
+extraits = [(str(i), clean(str(t or "").strip())) for i, t in zip(corpus[cid], corpus[ctext])]
+
+if a.extraits:
+    # Sous-corpus : on prend d'abord les extraits déjà traités par le LLM (contextes, découpage agentique),
+    # pour ne pas redépenser de requêtes, puis on complète par tirage au sort (toujours le même : graine 42).
+    rng = np.random.default_rng(42)
+    def priorite(e):
+        orig, texte = e
+        ctx = mr.contexte_en_cache(texte, decouper(texte, DECOUPAGE_REF))
+        return (ctx, chunkers.agentique_en_cache(texte), rng.random())
+    extraits = sorted(extraits, key=priorite, reverse=True)[:a.extraits]
+    gardes = {o for o, _ in extraits}
+    relevant = relevant[relevant.map(lambda ids: bool(ids & gardes))]
+    n_ctx = sum(mr.contexte_en_cache(t, decouper(t, DECOUPAGE_REF)) for _, t in extraits)
+    n_ag = sum(chunkers.agentique_en_cache(t) for _, t in extraits)
+    print(f"Sous-corpus : {len(extraits)} extraits ({n_ctx} contextes et {n_ag} découpages agentiques déjà en cache)")
+
 queries = queries[queries[qid].astype(str).isin(relevant.index)]
 if a.n:
     queries = queries.sample(min(a.n, len(queries)), random_state=42)
-extraits = [(str(i), clean(str(t or "").strip())) for i, t in zip(corpus[cid], corpus[ctext])]
 texte_extrait = dict(extraits)
 questions = queries[qtext].tolist()
 attendus = [relevant[str(q)] for q in queries[qid]]
@@ -158,8 +181,11 @@ def decouper_corpus(nom_decoupage: str) -> list[tuple[str, str]]:
     return passages
 
 
-def contextualiser(passages: list[tuple[str, str]]) -> list[str]:
-    """Recherche contextuelle : chaque passage reçoit en tête une phrase de contexte écrite par le LLM."""
+def contextualiser(passages: list[tuple[str, str]], avec_llm: bool) -> list[str]:
+    """Recherche contextuelle : chaque passage reçoit en tête l'en-tête de son document (sans LLM),
+    ou une phrase de contexte écrite par le LLM (contextuelle_llm)."""
+    if not avec_llm:
+        return [f"{mr.entete(texte_extrait[orig])}\n{morceau}" for orig, morceau in passages]
     mr.STATS.update({k: 0 for k in mr.STATS})
     par_extrait = {}
     for orig, morceau in passages:
@@ -171,7 +197,7 @@ def contextualiser(passages: list[tuple[str, str]]) -> list[str]:
             print(f"    contextes : {i}/{len(par_extrait)} extraits traités", flush=True)
     st = mr.STATS
     print(f"    contextes : {st['contexte_llm']} appel(s) au LLM, {st['contexte_cache']} relu(s) du cache, "
-          f"{st['contexte_repli']} repli(s) sur la première ligne de l'extrait")
+          f"{st['contexte_repli']} repli(s) sur l'en-tête de l'extrait")
     if st["contexte_repli"] > 0.2 * len(par_extrait):
         print("    ATTENTION : beaucoup de replis. Le LLM est-il bien configuré dans .env (clé Groq) ?"
               " Relancer : seuls les extraits en repli seront renvoyés au LLM.")
@@ -199,7 +225,7 @@ def classement(nom_modele: str, textes: list[str], methode: str, cle_cache: str)
     def lexical(k):
         return mr.BM25(textes).search(questions, k)
 
-    if methode in ("semantique", "contextuelle"):
+    if methode in ("semantique", "contextuelle", "contextuelle_llm"):
         return dense(max(KS)), duree
     if methode == "lexicale":
         return lexical(max(KS)), 0.0
@@ -214,8 +240,9 @@ def evaluer(nom_modele: str, nom_decoupage: str, methode: str) -> dict:
     textes = [t for _, t in passages]
     cle_cache = nom_decoupage
     if methode.startswith("contextuelle"):
-        textes = contextualiser(passages)
-        cle_cache = f"{nom_decoupage}_contextualise"
+        avec_llm = methode == "contextuelle_llm"
+        textes = contextualiser(passages, avec_llm)
+        cle_cache = f"{nom_decoupage}_{'contexte_llm' if avec_llm else 'entete'}"
 
     # 2. recherche : les 10 premiers passages pour chaque question
     I, duree = classement(nom_modele, textes, methode, cle_cache)
@@ -232,7 +259,7 @@ def evaluer(nom_modele: str, nom_decoupage: str, methode: str) -> dict:
     nom_hf = MODELES[nom_modele][0]
     ligne = {
         "modele": "aucun (BM25)" if methode == "lexicale" else nom_modele,
-        "decoupage": nom_decoupage, "methode": methode, "questions": n,
+        "decoupage": nom_decoupage, "methode": methode, "extraits": len(extraits), "questions": n,
         "passages": len(textes),
         "mots_par_passage": round(float(np.mean([len(t.split()) for t in textes]))),
         "passages_tronques_%": 0.0 if methode == "lexicale"
@@ -245,7 +272,7 @@ def evaluer(nom_modele: str, nom_decoupage: str, methode: str) -> dict:
     ligne["temps_calcul_s"] = round(duree)   # temps de calcul des vecteurs des passages (relu du cache si déjà fait)
     if nom_decoupage == "agentique":
         ligne["replis_llm"] = chunkers.STATS["agentique_repli"]
-    if methode.startswith("contextuelle"):
+    if methode == "contextuelle_llm":
         ligne["replis_llm"] = mr.STATS["contexte_repli"]
     return ligne
 
@@ -259,13 +286,15 @@ def enregistrer(lignes: list[dict]) -> None:
         ancien = pd.read_csv(SORTIE, sep=";", encoding="utf-8-sig")
         if "methode" not in ancien.columns:
             ancien["methode"] = METHODE_REF
+        if "extraits" not in ancien.columns:
+            ancien["extraits"] = 380
         deja = set(map(tuple, nouveau[CLE].values))
         ancien = ancien[[tuple(x) not in deja for x in ancien[CLE].values]]
         nouveau = pd.concat([ancien, nouveau], ignore_index=True)
     nouveau.to_csv(SORTIE, index=False, sep=";", encoding="utf-8-sig")
 
 
-print(f"{len(configs)} configuration(s) sur {len(questions)} questions FinQA\n")
+print(f"{len(configs)} configuration(s) sur {len(questions)} questions FinQA et {len(extraits)} extraits\n")
 lignes = []
 for m, d, r in configs:
     print(f"--- modèle {m} + découpage {d} + recherche {r}", flush=True)

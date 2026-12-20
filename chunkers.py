@@ -239,6 +239,11 @@ def _load_agentic_cache() -> dict:
     return _agentic_cache
 
 
+def agentique_en_cache(text: str) -> bool:
+    """Vrai si le LLM a déjà découpé ce texte (ou s'il est assez court pour ne pas avoir besoin du LLM)."""
+    return hashlib.sha1(text.encode()).hexdigest()[:16] in _load_agentic_cache()
+
+
 def _valid_plan(plan, units: list[str], max_words: int) -> bool:
     """Le plan du LLM doit couvrir toutes les unités, dans l'ordre, sans trou ni morceau beaucoup trop long."""
     try:

@@ -4,11 +4,17 @@
     lexicale              BM25 : compte les mots exacts communs à la question et au passage,
                           en donnant plus de poids aux mots rares (« 2015 », « entergy ») qu'aux mots courants
     hybride               sémantique + lexicale : on fusionne les deux classements (Reciprocal Rank Fusion)
-    contextuelle          on ajoute à chaque passage une phrase de contexte écrite par le LLM
-                          (de quel document, de quelle partie il vient), puis recherche sémantique
-    contextuelle_hybride  passages contextualisés + recherche hybride
+    contextuelle          on ajoute en tête de chaque passage un en-tête tiré de son document (les 30 premiers
+                          mots de l'extrait, qui nomment souvent l'entreprise et la section), puis recherche
+                          sémantique. Sans LLM : version simplifiée de la « contextual retrieval »,
+                          appelée aussi « contextual chunk headers ».
+    contextuelle_hybride  passages avec en-tête + recherche hybride
 
-Ce fichier contient les briques : BM25, la fusion des classements, la création des contextes.
+Méthode en option (pas dans l'expérience par défaut, car elle appelle le LLM, limité à 100 requêtes par jour) :
+    contextuelle_llm      la version originale : le LLM écrit pour chaque passage une phrase de contexte
+                          sur mesure. À lancer sur un sous-corpus : --methodes contextuelle_llm --extraits 80
+
+Ce fichier contient les briques : BM25, la fusion des classements, la création des en-têtes et des contextes.
 """
 import hashlib
 import json
@@ -19,7 +25,8 @@ from pathlib import Path
 import numpy as np
 from rank_bm25 import BM25Okapi
 
-METHODES = ["semantique", "lexicale", "hybride", "contextuelle", "contextuelle_hybride"]
+METHODES = ["semantique", "lexicale", "hybride", "contextuelle", "contextuelle_hybride"]   # sans LLM
+METHODES_OPTION = ["contextuelle_llm"]                                                      # appelle le LLM
 
 
 # ================================================================ lexicale : BM25
@@ -60,7 +67,16 @@ def rrf(classements: list[np.ndarray], k: int, constante: int = 60) -> np.ndarra
     return np.array(fusion)
 
 
-# ================================================================ contextuelle : contexte écrit par le LLM
+# ================================================================ contextuelle : en-tête tiré du document (sans LLM)
+def entete(extrait: str, n_mots: int = 30) -> str:
+    """En-tête d'un extrait : ses 30 premiers mots, sans entrer dans un tableau.
+    Dans FinQA, ils nomment souvent l'entreprise et la section (« visa inc . », « management's discussion
+    and analysis … jpmorgan chase & co./2018 form 10-k »), information absente de la plupart des passages."""
+    debut = extrait.split("[[")[0]
+    return " ".join(debut.split()[:n_mots])
+
+
+# ================================================================ contextuelle_llm : contexte écrit par le LLM (option)
 CONTEXT_CACHE = Path(__file__).resolve().parent / "experiments" / "contextes_cache.json"
 STATS = {"contexte_llm": 0, "contexte_cache": 0, "contexte_repli": 0}
 _cache = None
@@ -80,17 +96,19 @@ def _load_cache() -> dict:
     return _cache
 
 
-def contexte_simple(extrait: str) -> str:
-    """Repli sans LLM : la première ligne de l'extrait, qui nomme souvent l'entreprise et la section."""
-    premiere = extrait.strip().splitlines()[0] if extrait.strip() else ""
-    return " ".join(premiere.split()[:25])
+def cle_contexte(extrait: str, morceaux: list[str]) -> str:
+    return hashlib.sha1(("\n".join([extrait] + morceaux)).encode()).hexdigest()[:16]
+
+
+def contexte_en_cache(extrait: str, morceaux: list[str]) -> bool:
+    return cle_contexte(extrait, morceaux) in _load_cache()
 
 
 def contextes_extrait(extrait: str, morceaux: list[str]) -> list[str]:
     """Une phrase de contexte par morceau d'un extrait : un seul appel au LLM par extrait, réponse mise en cache.
-    Si la réponse est inutilisable, on utilise la première ligne de l'extrait (compté dans STATS)."""
+    Si la réponse est inutilisable, on utilise l'en-tête de l'extrait (compté dans STATS)."""
     cache = _load_cache()
-    key = hashlib.sha1(("\n".join([extrait] + morceaux)).encode()).hexdigest()[:16]
+    key = cle_contexte(extrait, morceaux)
     if key in cache:
         STATS["contexte_cache"] += 1
         return cache[key]
@@ -98,7 +116,7 @@ def contextes_extrait(extrait: str, morceaux: list[str]) -> list[str]:
     global LLM_INDISPONIBLE
     if LLM_INDISPONIBLE:
         STATS["contexte_repli"] += 1
-        return [contexte_simple(extrait)] * len(morceaux)
+        return [entete(extrait)] * len(morceaux)
 
     from src.generation import config as gen_config, llm_client
     # pour économiser le quota de l'API, on ne renvoie que le début de chaque morceau (il est déjà dans l'extrait)
@@ -109,10 +127,10 @@ def contextes_extrait(extrait: str, morceaux: list[str]) -> list[str]:
         answer = llm_client.chat(messages, temperature=0, max_tokens=1500)
     except RuntimeError as e:                            # quota dépassé, connexion perdue...
         LLM_INDISPONIBLE = True
-        print(f"\n    LLM indisponible : {e}\n    Les extraits restants utilisent la première ligne (repli)."
+        print(f"\n    LLM indisponible : {e}\n    Les extraits restants utilisent l'en-tête de l'extrait (repli)."
               " Relancer plus tard : seuls les extraits manquants seront redemandés.", flush=True)
         STATS["contexte_repli"] += 1
-        return [contexte_simple(extrait)] * len(morceaux)
+        return [entete(extrait)] * len(morceaux)
     STATS["contexte_llm"] += 1
     time.sleep(gen_config.PAUSE_S)                       # respecter les limites de l'API gratuite
     try:
@@ -122,7 +140,7 @@ def contextes_extrait(extrait: str, morceaux: list[str]) -> list[str]:
         ok = False
     if not ok:
         STATS["contexte_repli"] += 1
-        return [contexte_simple(extrait)] * len(morceaux)   # le repli n'est pas mis en cache : on réessaiera
+        return [entete(extrait)] * len(morceaux)   # le repli n'est pas mis en cache : on réessaiera
     ctx = [c.strip() for c in ctx]
     cache[key] = ctx
     CONTEXT_CACHE.parent.mkdir(parents=True, exist_ok=True)
