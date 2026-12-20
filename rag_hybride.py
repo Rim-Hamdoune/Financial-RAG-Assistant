@@ -125,8 +125,8 @@ def afficher(res):
                 ligne += f" -> {d['verdict'].upper()}"
                 if d.get("manque"):
                     ligne += f" (manque : {d['manque']})"
-                if d.get("illisible"):
-                    ligne += " (réponse du juge illisible)"
+                if d.get("source") == "heuristique":
+                    ligne += " [contrôle gratuit, sans LLM]"
             if d.get("requete") and d["action"] != "recherche hybride":
                 ligne += f"\n      requête : {d['requete']}"
             print(ligne)

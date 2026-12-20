@@ -140,8 +140,8 @@ def afficher_resultat(res):
                 texte += f" → `{d['verdict']}`"
                 if d.get("manque"):
                     texte += f" — manque : {d['manque']}"
-                if d.get("illisible"):
-                    texte += " (réponse du juge illisible : passages conservés)"
+                if d.get("source") == "heuristique":
+                    texte += " · contrôle gratuit, sans LLM"
             if d.get("requete") and d["action"] != "recherche hybride":
                 texte += f"  \nrequête : *{d['requete']}*"
             st.markdown(texte)
