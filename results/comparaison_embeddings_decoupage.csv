@@ -1,0 +1,15 @@
+﻿modele;decoupage;methode;questions;passages;mots_par_passage;passages_tronques_%;recall@1_%;recall@3_%;recall@5_%;recall@10_%;mrr@10;mots_contexte_k5;temps_calcul_s;extraits;replis_llm
+bge-base;recursif_300;semantique;1138;1134;240;3.6;43.9;60.6;67.8;76.3;0.54;1262;772;380;
+e5-small;recursif_300;semantique;1138;1134;240;3.6;46.2;64.1;72.4;80.1;0.571;1259;410;380;
+minilm;recursif_300;semantique;1138;1134;240;76.3;33.6;51.8;59.8;69.7;0.445;1194;138;380;
+bge-small;structure_300;semantique;1138;1427;175;0.5;51.2;64.6;70.9;80.3;0.599;795;417;380;
+bge-small;semantique;semantique;1138;1710;146;1.9;43.2;60.1;68.5;77.6;0.538;903;433;380;
+bge-small;recursif_300;semantique;1138;1134;240;3.6;41.1;58.3;65.3;74.5;0.515;1245;240;380;
+aucun (BM25);recursif_300;lexicale;1138;1134;240;0.0;61.3;79.9;85.4;91.0;0.716;1315;0;380;
+bge-small;recursif_300;hybride;1138;1134;240;3.6;51.3;70.6;78.4;85.6;0.629;1292;240;380;
+bge-small;recursif_300;contextuelle;1138;1134;269;5.5;38.5;53.1;60.4;69.6;0.478;1379;233;380;
+bge-small;recursif_300;contextuelle_hybride;1138;1134;269;5.5;49.6;67.7;74.6;82.1;0.6;1421;233;380;
+bge-small;recursif_300;semantique;260;220;240;4.5;63.5;79.2;85.4;91.2;0.725;1228;34;80;
+bge-small;structure_300;semantique;260;279;175;0.7;66.9;81.2;87.7;94.2;0.758;834;40;80;
+bge-small;semantique;semantique;260;338;145;2.4;60.8;80.0;85.8;90.8;0.712;877;50;80;
+bge-small;agentique;semantique;260;336;151;1.8;63.1;77.3;85.4;91.9;0.715;863;52;80;12.0

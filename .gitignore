@@ -9,3 +9,4 @@ data/processed/financebench_pages.parquet
 .venv/
 index/
 
+experiments/
