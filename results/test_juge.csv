@@ -1,0 +1,13 @@
+﻿question;rapport;cas;attendu;verdict;correct;source;raison;secondes
+In agreement with the information outlined in the income statement, what is the FY2015 - F;BESTBUY_2017_10K;bonne_page;suffisant;insuffisant;0;llm;missing net profit margin values for Best Buy FY2015-2017;15.6
+In agreement with the information outlined in the income statement, what is the FY2015 - F;BESTBUY_2017_10K;mauvaise_annee;insuffisant;insuffisant;1;heuristique;no passage mentions the year 2015;0.0
+In agreement with the information outlined in the income statement, what is the FY2015 - F;BESTBUY_2017_10K;mauvaise_page;insuffisant;insuffisant;1;llm;no net profit margin values for Best Buy FY2015-2017;2.1
+Taking into account the information outlined in the income statement, what is the FY2019 -;CORNING_2021_10K;bonne_page;suffisant;suffisant;1;llm;;0.3
+Taking into account the information outlined in the income statement, what is the FY2019 -;CORNING_2021_10K;mauvaise_annee;insuffisant;insuffisant;1;heuristique;no passage mentions the year 2019;0.0
+Taking into account the information outlined in the income statement, what is the FY2019 -;CORNING_2021_10K;mauvaise_page;insuffisant;insuffisant;1;llm;missing unadjusted operating income margin values for Corning FY2019-2021;0.7
+What is the FY2018 capital expenditure amount (in USD millions) for 3M? Give a response to;3M_2018_10K;bonne_page;suffisant;suffisant;1;llm;the passage provides the FY2018 capital expenditure figure for 3M;0.9
+What is the FY2018 capital expenditure amount (in USD millions) for 3M? Give a response to;3M_2018_10K;mauvaise_annee;insuffisant;insuffisant;1;heuristique;no passage mentions the year 2018;0.0
+What is the FY2018 capital expenditure amount (in USD millions) for 3M? Give a response to;3M_2018_10K;mauvaise_page;insuffisant;insuffisant;1;llm;no FY2018 capital expenditure value provided;0.8
+What is Lockheed Martin's FY2021 net working capital? Define net working capital as total ;LOCKHEEDMARTIN_2021_10K;bonne_page;suffisant;suffisant;1;llm;passage provides both current assets and current liabilities for Lockheed Martin FY2021;0.8
+What is Lockheed Martin's FY2021 net working capital? Define net working capital as total ;LOCKHEEDMARTIN_2021_10K;mauvaise_annee;insuffisant;insuffisant;1;llm;no FY2021 data provided;2.2
+What is Lockheed Martin's FY2021 net working capital? Define net working capital as total ;LOCKHEEDMARTIN_2021_10K;mauvaise_page;insuffisant;insuffisant;1;llm;no value for total current assets or liabilities for FY2021;3.9

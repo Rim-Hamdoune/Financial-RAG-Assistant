@@ -1,0 +1,22 @@
+{
+  "n_noeuds": 932,
+  "n_relations": 7576,
+  "noeuds": {
+    "Entreprise": 32,
+    "Rapport": 84,
+    "Section": 761,
+    "Indicateur": 15,
+    "Annee": 40
+  },
+  "relations": {
+    "PUBLIE": 84,
+    "CONTIENT": 761,
+    "DECLARE": 6526,
+    "CONCERNE": 205
+  },
+  "entreprises": 32,
+  "rapports": 84,
+  "docs": 84,
+  "mentions": 18278,
+  "declarations": 6272
+}
