@@ -4,3 +4,5 @@ numpy
 sentence-transformers>=2.6
 faiss-cpu>=1.7.4
 rank-bm25
+networkx>=3.2
+streamlit>=1.40
