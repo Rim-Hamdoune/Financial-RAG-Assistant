@@ -160,3 +160,62 @@ python 07_eval_financebench.py
 ```
 
 Résultats : `results/comparaison_financebench.csv` (résumé) et `results/financebench_recherche_detail.csv` (par question).
+
+## Semaine 3 : graphe de connaissances, récupération hybride, variante corrective, interface
+
+### RAG vectoriel de référence
+
+La version de la semaine 2 est figée par l'étiquette Git `v-semaine2` ; ses paramètres et son lancement sont
+décrits dans `docs/reference_semaine2.md`. Pour la retrouver : `git checkout v-semaine2` (retour : `git checkout main`).
+
+### Dépendances et configuration
+
+```bash
+pip install -r requirements.txt              # + networkx, streamlit
+pip install -r requirements_generation.txt   # client Groq
+```
+
+Fichier `.env` (copié depuis `.env.example`, jamais publié) : `GROQ_API_KEY`, `LLM_PROVIDER=groq`,
+`LLM_MODEL=openai/gpt-oss-20b`, `PROMPT_VERSION=v3`. Pour tester sans consommer le quota :
+`$env:LLM_PROVIDER="mock"` (PowerShell) ou `export LLM_PROVIDER=mock`.
+L'index FAISS de la semaine 2 (`03_build_index.py`) est nécessaire pour la récupération et l'interface.
+
+### Lancement
+
+| Étape | Commande | Ce que ça fait |
+|---|---|---|
+| 1. Graphe (A) | `python -m src.graph.build_graph` | Construit le graphe sans LLM → `graph/graphe.json` (format commun) |
+| 2. Vérification (A) | `python -m src.graph.verifier echantillon --n 30` puis `taux` | 30 relations à vérifier à la main → taux d'erreur |
+| 3. Recherche graphe (B) | `python recherche_graphe.py -q "..."` / `--eval` | Entités, rapports, relations et passages ; évaluation sur 150 questions |
+| 4. Hybride (B) | `python recherche_hybride.py -q "..."` / `--eval` | Vectoriel vs hybride (RRF et filtre) → `results/hybride_financebench.csv` |
+| 5. Chaîne (B) | `python rag_hybride.py -q "..." --config vectoriel\|hybride\|hybride_variante` | Réponse, sources, relations, décisions de la variante ; `--toutes` pour les 3 |
+| 6. Test du juge (A) | `python tests/test_juge.py` | 12 jugements sur des passages connus (environ 9 requêtes) |
+| 7. Tests (B) | `python tests_semaine3.py` | 9 questions × 3 configurations → `results/tests_semaine3.md` et `.csv` (environ 35 requêtes) |
+| 8. Interface (B) | `streamlit run app.py` | http://localhost:8501 : question, choix de la configuration, réponse, sources, relations |
+
+Chaque question passée par `rag_hybride.py`, l'interface ou les tests est enregistrée dans
+`results/traces/traces.jsonl` : configuration, entités et relations, passages retenus, décisions de la variante,
+réponse, vérification des citations, temps de chaque étape.
+
+### Fichiers
+
+| Fichier | Responsable | Rôle |
+|---|---|---|
+| `graphe.py`, `docs/format_graphe.md` | B | Format commun du graphe (contrat A/B), chargement, vérification |
+| `src/graph/` | A | Construction du graphe : métadonnées, sections, indicateurs, valeurs, export |
+| `graphe_essai.py` | B | Graphe d'essai sans valeurs (utilisé si `graph/graphe.json` est absent) |
+| `recherche_graphe.py` | B | Recherche dans le graphe (profondeur 2 au plus) |
+| `recherche_hybride.py` | B | Fusion vecteur + graphe (mode « filtre » retenu, RRF, 5 passages, 1 600 mots) |
+| `src/generation/variante.py` | A | Juge (contrôle sans LLM puis LLM, JSON) et reformulation |
+| `variante_corrective.py` | B | Boucle corrective : 2 corrections au plus, puis réponse ou « information insuffisante » |
+| `rag_hybride.py`, `app.py` | B | Chaîne à 3 configurations et interface Streamlit |
+| `questions_test.json`, `tests_semaine3.py` | B | Questions et série de tests des 3 configurations |
+
+### Résultats principaux
+
+- Hybride (mode filtre) sur 150 questions FinanceBench : bonne page dans le top 5 = 49,3 % (vectoriel : 34,7 %),
+  bon rapport = 94,7 % (vectoriel : 82,7 %).
+- Graphe : 932 nœuds, 7 576 relations ; vérification manuelle : relations utilisées par la recherche justes à 90 %,
+  valeurs extraites par règles peu fiables (2 sur 20).
+- Tests (9 questions × 3 configurations) : comportement attendu 5/9 (vectoriel), 6/9 (hybride), 5/9 (hybride + variante) ;
+  aucune citation inventée ; tous les pièges refusés.
