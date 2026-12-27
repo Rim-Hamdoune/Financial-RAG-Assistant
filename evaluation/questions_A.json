@@ -1,0 +1,176 @@
+[
+    {
+        "id": "A01",
+        "auteure": "A",
+        "usage": "evaluation",
+        "categorie": "factuelle",
+        "corpus": null,
+        "question": "What was Boeing's total revenue in FY2022?",
+        "attendu": "answer",
+        "elements_attendus": "66,608 million USD",
+        "passages_justificatifs": ["FB_011089", "FB_011096", "FB_011213"],
+        "documents": ["BOEING_2022_10K"],
+        "pages": {
+            "BOEING_2022_10K": [54, 61, 113]
+        }
+    },
+    {
+        "id": "A02",
+        "auteure": "A",
+        "usage": "evaluation",
+        "categorie": "factuelle",
+        "corpus": null,
+        "question": "What was Adobe's net income in FY2022?",
+        "attendu": "answer",
+        "elements_attendus": "4,756 million USD",
+        "passages_justificatifs": [
+            "FB_003168",
+            "FB_003169",
+            "FB_003172",
+            "FB_003247"
+        ],
+        "documents": ["ADOBE_2022_10K"],
+        "pages": {
+            "ADOBE_2022_10K": [53, 54, 56, 83]
+        }
+    },
+    {
+        "id": "A03",
+        "auteure": "A",
+        "usage": "evaluation",
+        "categorie": "factuelle",
+        "corpus": null,
+        "question": "What was Microsoft's operating income in FY2023?",
+        "attendu": "answer",
+        "elements_attendus": "88,523 million USD",
+        "passages_justificatifs": [
+            "FB_024520",
+            "FB_024523",
+            "FB_024533",
+            "FB_024555"
+        ],
+        "documents": ["MICROSOFT_2023_10K"],
+        "pages": {
+            "MICROSOFT_2023_10K": [43, 44, 48, 57]
+        }
+    },
+    {
+        "id": "A04",
+        "auteure": "A",
+        "usage": "evaluation",
+        "categorie": "factuelle",
+        "corpus": null,
+        "question": "What were Coca-Cola's total assets at the end of FY2022?",
+        "attendu": "answer",
+        "elements_attendus": "92,763 million USD",
+        "passages_justificatifs": ["FB_012783"],
+        "documents": ["COCACOLA_2022_10K"],
+        "pages": {
+            "COCACOLA_2022_10K": [64]
+        }
+    },
+    {
+        "id": "A05",
+        "auteure": "A",
+        "usage": "evaluation",
+        "categorie": "multi",
+        "corpus": null,
+        "question": "How did PepsiCo's net revenue change between FY2021 and FY2022?",
+        "attendu": "answer",
+        "elements_attendus": "Net revenue increased from 79,474 million USD in 2021 to 86,392 million USD in 2022, an increase of 6,918 million USD or approximately 8.70% (9% rounded).",
+        "passages_justificatifs": [
+            "FB_026783",
+            "FB_027762"
+        ],
+        "documents": [
+            "PEPSICO_2021_10K",
+            "PEPSICO_2022_10K"
+        ],
+        "pages": {
+            "PEPSICO_2021_10K": [38],
+            "PEPSICO_2022_10K": [39]
+        }
+    },
+    {
+        "id": "A06",
+        "auteure": "A",
+        "usage": "evaluation",
+        "categorie": "multi",
+        "corpus": null,
+        "question": "Which company had higher total revenue in FY2022, Adobe or AMD?",
+        "attendu": "answer",
+        "elements_attendus": "AMD had higher revenue: 23,601 million USD compared with Adobe's 17,606 million USD, a difference of 5,995 million USD.",
+        "passages_justificatifs": [
+            "FB_003131",
+            "FB_003168",
+            "FB_006285",
+            "FB_006298"
+        ],
+        "documents": [
+            "ADOBE_2022_10K",
+            "AMD_2022_10K"
+        ],
+        "pages": {
+            "ADOBE_2022_10K": [39, 53],
+            "AMD_2022_10K": [48, 53]
+        }
+    },
+    {
+        "id": "A07",
+        "auteure": "A",
+        "usage": "evaluation",
+        "categorie": "multi",
+        "corpus": null,
+        "question": "What was Microsoft's operating margin in FY2023?",
+        "attendu": "answer",
+        "elements_attendus": "Approximately 41.77%, calculated as operating income of 88,523 million USD divided by total revenue of 211,915 million USD, multiplied by 100.",
+        "passages_justificatifs": [
+            "FB_024520",
+            "FB_024523",
+            "FB_024555"
+        ],
+        "documents": ["MICROSOFT_2023_10K"],
+        "pages": {
+            "MICROSOFT_2023_10K": [43, 44, 57]
+        }
+    },
+    {
+        "id": "A08",
+        "auteure": "A",
+        "usage": "evaluation",
+        "categorie": "sans_reponse",
+        "corpus": null,
+        "question": "What will Adobe's total revenue be in FY2050?",
+        "attendu": "abstain",
+        "elements_attendus": "abstention",
+        "passages_justificatifs": [],
+        "documents": [],
+        "pages": {}
+    },
+    {
+        "id": "A09",
+        "auteure": "A",
+        "usage": "evaluation",
+        "categorie": "sans_reponse",
+        "corpus": null,
+        "question": "What was Tesla's total revenue in FY2022?",
+        "attendu": "abstain",
+        "elements_attendus": "abstention",
+        "passages_justificatifs": [],
+        "documents": [],
+        "pages": {}
+    },
+    {
+        "id": "A10",
+        "auteure": "A",
+        "usage": "evaluation",
+        "categorie": "sans_reponse",
+        "corpus": null,
+        "question": "What is the chemical formula of sulfuric acid?",
+        "attendu": "abstain",
+        "elements_attendus": "abstention",
+        "passages_justificatifs": [],
+        "documents": [],
+        "pages": {}
+    }
+]
