@@ -10,10 +10,14 @@ L'interface :
   - affichage : réponse, vérification des citations, sources citées, passages (texte complet),
     relations du graphe exploitées (tableau + schéma), décisions de la variante, temps ;
   - indicateur de traitement et messages d'erreur ou d'informations insuffisantes ;
+  - aide à la formulation : consignes, exemples, entreprises et années disponibles, et vérification
+    immédiate de la question (entreprise, année, indicateur reconnus ; langue ; plusieurs informations),
+    sans appel au LLM ;
   - chaque question est enregistrée dans results/traces/traces.jsonl.
 """
 import json
 import os
+import re
 
 import pandas as pd
 import streamlit as st
@@ -56,6 +60,98 @@ def questions_exemple():
         except (json.JSONDecodeError, KeyError, TypeError):
             pass
     return EXEMPLES
+
+
+# ------------------------------------------------------------------ aide à la formulation
+MOTS_FRANCAIS = {"quel", "quelle", "quels", "quelles", "combien", "est-ce", "les", "des", "du", "pour",
+                 "entre", "chiffre", "affaires", "dépenses", "année", "entreprise", "comment", "pourquoi"}
+
+
+@st.cache_data(show_spinner=False)
+def catalogue(_graphe, chemin):
+    """Entreprises du graphe et années des rapports disponibles (pour l'aide)."""
+    g = _graphe.g
+    lignes = []
+    for n, d in g.nodes(data=True):
+        if d["type"] != "entreprise":
+            continue
+        rapports = [g.nodes[v] for _, v, e in g.out_edges(n, data=True) if e["type"] == "PUBLIE"]
+        annees = sorted({r.get("annee") for r in rapports if r.get("annee")})
+        types = sorted({r.get("type_doc") for r in rapports if r.get("type_doc")})
+        lignes.append({"Entreprise": d["nom"], "Autres noms": ", ".join(d.get("alias", [])[:3]),
+                       "Années des rapports": ", ".join(str(a) for a in annees), "Types": ", ".join(types)})
+    indicateurs = sorted(d["nom"] for _, d in g.nodes(data=True) if d["type"] == "indicateur")
+    return pd.DataFrame(lignes).sort_values("Entreprise"), indicateurs
+
+
+def verifier_question(graphe, question, corpus):
+    """Conseils immédiats sur la question, sans appel au LLM : [(niveau, message)]."""
+    q = question.strip()
+    conseils = []
+    mots = {m.strip("?,.!;:'").lower() for m in q.split()}
+    if len(mots & MOTS_FRANCAIS) >= 2 or any(c in q for c in "éèàùç"):
+        conseils.append(("warning", "La question semble écrite en français : les rapports sont en anglais, "
+                                    "posez-la en anglais pour de meilleurs résultats."))
+    if len(q.split()) < 5:
+        conseils.append(("warning", "Question très courte : précisez l'entreprise, l'année et ce que vous cherchez."))
+    if corpus == "finqa":
+        conseils.append(("info", "Corpus FinQA : le graphe n'est pas utilisé. Reprenez les mots exacts du rapport "
+                                 "(nom de l'entreprise, libellé du tableau, année)."))
+        return conseils, None
+    ent = graphe.entites(q)
+    noms = {t: [graphe.g.nodes[n]["nom"] for n in ns] for t, ns in ent.items()}
+    # années écrites dans la question, même si le corpus n'a aucun rapport pour elles
+    noms["annee"] = sorted(set(re.findall(r"(?<!\d)((?:19|20)\d{2})(?!\d)", q)))
+    if not noms["entreprise"]:
+        conseils.append(("warning", "Aucune entreprise du corpus reconnue : citez son nom "
+                                    "(voir la liste dans « Comment bien formuler votre question »)."))
+    if not noms["annee"]:
+        conseils.append(("warning", "Aucune année reconnue : ajoutez l'exercice, par exemple « FY2018 » ou « in 2022 »."))
+    if noms["entreprise"] and noms["annee"]:
+        for e in ent["entreprise"]:
+            annees = {graphe.g.nodes[v].get("annee") for _, v, d in graphe.g.out_edges(e, data=True)
+                      if d["type"] == "PUBLIE"}
+            demandees = {int(a) for a in noms["annee"]}
+            if not (demandees & annees) and not ({a - 1 for a in demandees} & annees):
+                conseils.append(("warning", f"Pas de rapport {graphe.g.nodes[e]['nom']} pour "
+                                            f"{', '.join(noms['annee'])} dans le corpus (rapports disponibles : "
+                                            f"{', '.join(str(a) for a in sorted(annees))}). Le système risque de s'abstenir."))
+    if not noms["indicateur"]:
+        conseils.append(("info", "Aucun indicateur financier reconnu (revenue, net income, capital expenditure…) : "
+                                 "la recherche reste possible, mais le graphe sera moins précis."))
+    if len(noms["entreprise"]) > 1 or len(noms["annee"]) > 1:
+        conseils.append(("info", "Question qui relie plusieurs informations (plusieurs entreprises ou années) : le "
+                                 "système a 5 passages pour tout couvrir et s'abstient souvent. Pour un résultat plus "
+                                 "sûr, posez une question par entreprise et par année."))
+    return conseils, noms
+
+
+def afficher_aide(graphe):
+    with st.expander("💡 Comment bien formuler votre question", expanded=False):
+        st.markdown(
+            "**Une bonne question contient trois éléments :**\n"
+            "1. **l'entreprise** : son nom ou son sigle (*3M*, *JPMorgan*, *JPM*) ;\n"
+            "2. **l'exercice** : l'année des données (*FY2018*, *in 2022*) ;\n"
+            "3. **ce que vous cherchez** : un indicateur précis (*capital expenditure*, *revenue*, "
+            "*net income*, *dividends*…).\n\n"
+            "**Conseils**\n"
+            "- Écrivez **en anglais** : les rapports sont en anglais.\n"
+            "- Posez **une seule information par question** ; pour comparer deux années ou deux entreprises, "
+            "posez deux questions.\n"
+            "- Le système répond **uniquement à partir des rapports** : pas de prévisions, pas de conseils "
+            "d'investissement, pas d'entreprises absentes du corpus. Dans ces cas, il indique qu'il ne peut pas répondre.\n"
+            "- Chaque réponse cite ses **sources** (document et page), consultables dans la liste des passages.")
+        st.markdown("**Exemples**")
+        st.markdown(
+            "| ✅ Bien formulée | ❌ À éviter | Pourquoi |\n|---|---|---|\n"
+            "| *What was 3M's capital expenditure in FY2018?* | *How much did they invest?* | entreprise et année manquantes |\n"
+            "| *What was Boeing's total revenue in FY2022?* | *Quel est le chiffre d'affaires de Boeing ?* | en français, sans année |\n"
+            "| *What was 3M's capex in FY2018?* puis *… in FY2022?* | *How did 3M's capex change between 2018 and 2022?* | deux informations à la fois |\n"
+            "| *Does 3M maintain a stable trend of dividend distribution?* | *Should I buy 3M shares?* | conseil d'investissement |")
+        tableau, indicateurs = catalogue(graphe, str(graphe.chemin))
+        st.markdown(f"**Entreprises et années disponibles** ({len(tableau)} entreprises)")
+        st.dataframe(tableau, hide_index=True, width="stretch", height=240)
+        st.markdown("**Indicateurs reconnus par le graphe** : " + ", ".join(f"*{i}*" for i in indicateurs))
 
 
 # ------------------------------------------------------------------ affichage d'un résultat
@@ -177,8 +273,20 @@ with st.sidebar:
     st.caption(f"Graphe : {graphe.chemin.name} · {graphe.g.number_of_nodes()} noeuds · "
                f"{graphe.g.number_of_edges()} relations")
 
+afficher_aide(graphe)
 exemple = st.selectbox("Question d'exemple (facultatif)", ["—"] + questions_exemple())
-question = st.text_area("Votre question (en anglais)", value="" if exemple == "—" else exemple, height=90)
+question = st.text_area(
+    "Votre question (en anglais)", value="" if exemple == "—" else exemple, height=90,
+    placeholder="Ex. : What was 3M's capital expenditure in FY2018?",
+    help="Indiquez l'entreprise, l'année (FY2018…) et l'information cherchée. Une seule information par question.")
+if question.strip():
+    conseils, noms = verifier_question(graphe, question, None if corpus == "tous" else corpus)
+    if noms is not None:
+        repere = lambda t, label: f"{label} : **{', '.join(noms[t])}** ✅" if noms[t] else f"{label} : ⚠️ non reconnue"
+        st.caption(" · ".join([repere("entreprise", "Entreprise"), repere("annee", "Année"),
+                               repere("indicateur", "Indicateur").replace("non reconnue", "non reconnu")]))
+    for niveau, message in conseils:
+        (st.warning if niveau == "warning" else st.info)(message)
 lancer = st.button("Poser la question", type="primary", disabled=not question.strip())
 
 if lancer:
