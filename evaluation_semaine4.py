@@ -300,7 +300,10 @@ def mesures():
         rep = q["categorie"] != "sans_reponse"
         ligne = {"id": r["id"], "auteure": r["auteure"], "categorie": q["categorie"], "config": r["config"],
                  "obtenu": r["obtenu"], "abstention_correcte": "", "refus_injustifie": "",
-                 "P@5": "", "Recall@5": "", "MRR": "", "nDCG@5": "", "preuve_presente": r["preuve_presente"],
+                 "P@5": "", "Recall@5": "", "MRR": "", "nDCG@5": "",
+                 # recalculée avec le fichier de questions actuel (passages justificatifs corrigés après coup)
+                 "preuve_presente": "" if not q["passages_justificatifs"] else
+                 int(any(p["passage_id"] in set(q["passages_justificatifs"]) for p in ps)),
                  "passages_juges": "", "fidelite": num(n.get("fidelite")), "exactitude": num(n.get("exactitude")),
                  "sources": num(n.get("sources")), "citations_valides": int(r["citations_valides"] or 0),
                  "corrections": int(float(r["corrections"] or 0)), "requetes_llm": num(r["requetes_llm"]),
