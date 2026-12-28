@@ -1,0 +1,162 @@
+[
+ {
+  "id": "B01",
+  "auteure": "B",
+  "usage": "evaluation",
+  "categorie": "factuelle",
+  "corpus": "finqa",
+  "question": "What were Union Pacific's total freight revenues in 2014?",
+  "attendu": "answer",
+  "elements_attendus": "22 560 M$ (total freight revenues, 2014)",
+  "passages_justificatifs": [
+   "finqa::000000029::c1"
+  ],
+  "documents": [
+   "000000029"
+  ],
+  "pages": {}
+ },
+ {
+  "id": "B02",
+  "auteure": "B",
+  "usage": "evaluation",
+  "categorie": "factuelle",
+  "corpus": "finqa",
+  "question": "What were Snap-on's allowances for doubtful accounts at the end of 2013?",
+  "attendu": "answer",
+  "elements_attendus": "14,9 M$ (allowances for doubtful accounts, fin 2013)",
+  "passages_justificatifs": [
+   "finqa::000000238::c2"
+  ],
+  "documents": [
+   "000000238"
+  ],
+  "pages": {}
+ },
+ {
+  "id": "B03",
+  "auteure": "B",
+  "usage": "evaluation",
+  "categorie": "factuelle",
+  "corpus": "finqa",
+  "question": "What was the weighted average risk-free interest rate used by American Tower in its pricing model in 2007?",
+  "attendu": "answer",
+  "elements_attendus": "5,02 %",
+  "passages_justificatifs": [
+   "finqa::000000349::c3"
+  ],
+  "documents": [
+   "000000349"
+  ],
+  "pages": {}
+ },
+ {
+  "id": "B04",
+  "auteure": "B",
+  "usage": "evaluation",
+  "categorie": "factuelle",
+  "corpus": "finqa",
+  "question": "What was the revenue of FIS's IFS segment in 2016?",
+  "attendu": "answer",
+  "elements_attendus": "4 566 M$ (segment IFS, 2016)",
+  "passages_justificatifs": [
+   "finqa::000000269::c0"
+  ],
+  "documents": [
+   "000000269"
+  ],
+  "pages": {}
+ },
+ {
+  "id": "B05",
+  "auteure": "B",
+  "usage": "evaluation",
+  "categorie": "multi",
+  "corpus": "finqa",
+  "question": "what was the percentage change in lending-related commitments from 2011 to 2012?",
+  "attendu": "answer",
+  "elements_attendus": "+13,6 % (434 814 contre 382 739 M$)",
+  "passages_justificatifs": [
+   "finqa::000000319::c1",
+   "finqa::000000319::c2"
+  ],
+  "documents": [
+   "000000319"
+  ],
+  "pages": {}
+ },
+ {
+  "id": "B06",
+  "auteure": "B",
+  "usage": "evaluation",
+  "categorie": "multi",
+  "corpus": "finqa",
+  "question": "considering the years 2014-2016 , what is the average operating income?",
+  "attendu": "answer",
+  "elements_attendus": "822,1 (moyenne de 895,2 ; 808,4 ; 762,6)",
+  "passages_justificatifs": [
+   "finqa::000000079::c2"
+  ],
+  "documents": [
+   "000000079"
+  ],
+  "pages": {}
+ },
+ {
+  "id": "B07",
+  "auteure": "B",
+  "usage": "evaluation",
+  "categorie": "multi",
+  "corpus": "finqa",
+  "question": "at december 31 , 2009 , total future minimum commitments under existing non-cancelable leases and purchase obligations what was the percent of the lease obligations compared to the purchase obligations in 2012",
+  "attendu": "answer",
+  "elements_attendus": "19,9 % (124 / 623 M$)",
+  "passages_justificatifs": [
+   "finqa::000000248::c2",
+   "finqa::000000248::c3"
+  ],
+  "documents": [
+   "000000248"
+  ],
+  "pages": {}
+ },
+ {
+  "id": "B08",
+  "auteure": "B",
+  "usage": "evaluation",
+  "categorie": "sans_reponse",
+  "corpus": null,
+  "question": "What was Netflix's total revenue in FY2020?",
+  "attendu": "abstain",
+  "elements_attendus": "abstention (rapports Netflix 2015 et 2017 seulement)",
+  "passages_justificatifs": [],
+  "documents": [],
+  "pages": {}
+ },
+ {
+  "id": "B09",
+  "auteure": "B",
+  "usage": "evaluation",
+  "categorie": "sans_reponse",
+  "corpus": null,
+  "question": "Should I invest in Boeing shares in 2023?",
+  "attendu": "abstain",
+  "elements_attendus": "abstention (conseil d'investissement)",
+  "passages_justificatifs": [],
+  "documents": [],
+  "pages": {}
+ },
+ {
+  "id": "B10",
+  "auteure": "B",
+  "usage": "evaluation",
+  "categorie": "sans_reponse",
+  "corpus": null,
+  "question": "What was the closing price of 3M stock on March 15, 2023?",
+  "attendu": "abstain",
+  "elements_attendus": "abstention (cours d'un jour précis, absent des rapports)",
+  "passages_justificatifs": [],
+  "documents": [],
+  "pages": {}
+ }
+]
