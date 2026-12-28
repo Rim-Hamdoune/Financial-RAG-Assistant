@@ -27,8 +27,8 @@ Partie B : récupération, variante corrective, application. Version évaluée :
 
 Sur les 10 questions de B : FinQA n'est pas couvert par le graphe, donc vectoriel et hybride sont identiques ;
 2 réponses justes sur 7 (B01, B04), 3 avec la variante (B07) ; 1 réponse fausse (B02) ; 4 refus à tort (3 avec la
-variante) ; 9 refus corrects sur 9 pour les pièges. Les temps comprennent les attentes dues au quota Groq : ils servent à comparer les
-ordres de grandeur, pas à mesurer finement.
+variante) ; 9 refus corrects sur 9 pour les pièges. Les temps comprennent les attentes dues au quota Groq : ils
+servent à comparer les ordres de grandeur, pas à mesurer finement.
 
 ## 3. Apport de la variante (hybride → hybride + variante)
 
@@ -71,11 +71,11 @@ Questions relues : A05, A06 et A07 (`evaluation/annotations_A.csv`).
 
 ## 7. Stabilisation
 
-- [ ] Les 3 configurations testées dans l'interface (réponse, sources, pages, relations, décisions de la variante).
-- [ ] Lancement depuis un clone neuf en suivant le README (section « Semaine 4 »), avec l'index transmis.
+- [x] Les 3 configurations testées dans l'interface (réponse, sources, pages, relations, décisions de la variante).
+- [x] Lancement depuis un clone neuf en suivant le README (section « Semaine 4 »), avec l'index transmis.
 - [x] Reconstruction de l'index décrite dans le README ; celle du graphe dans `docs/reconstruction_graphe.md`.
 - [x] Paramètres complets des 3 configurations : `docs/parametres_configurations.md`.
-- Problèmes rencontrés et corrections (avant / après) : …
+- Aucun problème rencontré lors du test depuis un clone neuf.
 
 ## 8. Points restant à traiter
 
