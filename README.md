@@ -219,3 +219,72 @@ réponse, vérification des citations, temps de chaque étape.
   valeurs extraites par règles peu fiables (2 sur 20).
 - Tests (9 questions × 3 configurations) : comportement attendu 5/9 (vectoriel), 6/9 (hybride), 5/9 (hybride + variante) ;
   aucune citation inventée ; tous les pièges refusés.
+
+## Semaine 4 : évaluation, analyse et stabilisation
+
+### Lancer le projet depuis un clone neuf
+
+```powershell
+git clone https://github.com/Rim-Hamdoune/Financial-RAG-Assistant.git
+cd Financial-RAG-Assistant
+python -m venv .venv
+.venv\Scripts\activate                      # Linux / macOS : source .venv/bin/activate
+pip install -r requirements.txt
+pip install -r requirements_generation.txt
+copy .env.example .env                      # puis écrire sa clé GROQ_API_KEY dans .env (jamais publié)
+```
+
+**Index FAISS** (`index/`, plusieurs dizaines de Mo, non versionné) : deux possibilités.
+
+- Le récupérer auprès de l'équipe (archive `index.zip` partagée par Drive) et le décompresser à la racine du projet,
+  pour obtenir `index/` ;
+- ou le **reconstruire** : `python 03_build_index.py` (indexe `processed/finqa_passages.parquet` et
+  `data/processed/financebench_passages.parquet`, 34 047 passages ; environ 2 h 30 sur CPU la première fois,
+  reprend où il s'est arrêté).
+
+Les passages (`processed/`, `data/processed/`) et le graphe (`graph/graphe.json`) sont versionnés. Pour reconstruire
+le graphe : voir [`docs/reconstruction_graphe.md`](docs/reconstruction_graphe.md).
+
+**Vérifications rapides** :
+
+```powershell
+$env:LLM_PROVIDER="mock"                                   # sans consommer le quota Groq
+python tests/test_smoke.py                                 # graphe et juge
+python rag_hybride.py -q "What is the FY2018 capital expenditure amount for 3M?" --toutes
+Remove-Item Env:LLM_PROVIDER                               # retour à Groq
+python rag_hybride.py -q "What is the FY2018 capital expenditure amount for 3M?" --config hybride
+streamlit run app.py                                       # http://localhost:8501
+```
+
+### Évaluation des trois configurations
+
+Version évaluée : étiquette Git `v-evaluation`. Paramètres complets : [`docs/parametres_configurations.md`](docs/parametres_configurations.md).
+
+| Étape | Commande | Ce que ça produit |
+|---|---|---|
+| 1. Vérifier un jeu de questions | `python evaluation_semaine4.py --verifier evaluation/questions_A.json` | Champs, catégories, identifiants de passages, documents et pages (0 requête) |
+| 2. Exécuter | `python evaluation_semaine4.py --questions evaluation/questions_A.json` | `results/evaluation/resultats_A.csv` (une ligne par question et configuration) et `evaluation/annotations_A.csv` à compléter ; reprend où il s'est arrêté (`--reset` pour tout relancer, `--pause 6` entre deux cas) |
+| 3. Annoter | ouvrir `evaluation/annotations_X.csv` | pertinence de chaque passage (0/1/2), fidélité, exactitude, sources (0/1/2), justification |
+| 4. Mesurer | `python evaluation_semaine4.py --metriques` | `results/evaluation/metriques.csv` et `tableau_comparatif.md` : par configuration, par catégorie, apport du graphe, apport de la variante, détail par question (0 requête) |
+
+| Fichier | Contenu |
+|---|---|
+| `evaluation/questions_A.json`, `questions_B.json` | 20 questions annotées (8 factuelles, 6 multi-informations, 6 sans réponse) : éléments attendus, passages justificatifs, documents, pages |
+| `evaluation/annotations_A.csv`, `annotations_B.csv` | 60 jugements (20 questions × 3 configurations) |
+| `results/evaluation/resultats_A.csv`, `resultats_B.csv` | réponses, passages transmis, citations, requêtes, temps |
+| `results/evaluation/tableau_comparatif.md` | tableau comparatif final |
+| `docs/etat_avancement_A.md`, `docs/etat_avancement_B.md` | analyses de chaque personne |
+
+Coût : environ 5 requêtes Groq par question pour les 3 configurations (quota gratuit : 100 par jour et
+10 par minute).
+
+### Résultats principaux (20 questions, 60 cas)
+
+| Configuration | nDCG@5 | Exactitude (0-2) | Refus corrects | Requêtes | Temps moyen |
+|---|---|---|---|---|---|
+| vectoriel | 0,58 | 1,40 | 6/6 | 20 | 8,0 s |
+| hybride | 0,72 | 1,40 | 6/6 | 20 | 4,2 s |
+| hybride + variante | 0,72 | 1,50 | 6/6 | 52 | 23,2 s |
+
+Le graphe améliore le classement des passages sur FinanceBench sans changer les réponses ; la variante rattrape une
+question multi-informations pour 2,6 fois plus de requêtes. Configuration conseillée par défaut : `hybride`.
